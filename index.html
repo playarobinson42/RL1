@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Risk Ladder Hybrid</title>
+
+<style>
+
+body{
+margin:0;
+background:#0b0f18;
+font-family:system-ui;
+color:white;
+text-align:center;
+}
+
+/* Ladder */
+
+#ladder{
+display:flex;
+flex-direction:column-reverse;
+align-items:center;
+margin-top:30px;
+margin-bottom:40px;
+gap:12px;
+}
+
+.step{
+width:180px;
+height:52px;
+background:#151a24;
+border-radius:12px;
+display:flex;
+align-items:center;
+justify-content:center;
+opacity:.35;
+border:1px solid #1f2635;
+font-size:20px;
+transition:.3s;
+}
+
+/* Active rung */
+
+.active{
+background:#ff7a00;
+opacity:1;
+box-shadow:0 0 25px rgba(255,122,0,.7);
+}
+
+/* Roll Bar */
+
+#rollBox{
+margin:30px auto;
+width:85%;
+height:55px;
+background:#1a1f2d;
+border-radius:16px;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:24px;
+font-weight:bold;
+}
+
+/* Panel */
+
+#panel{
+position:fixed;
+bottom:0;
+width:100%;
+background:#121722;
+padding:18px;
+box-shadow:0 -10px 30px rgba(0,0,0,.7);
+}
+
+/* Buttons */
+
+button{
+padding:14px 28px;
+margin:8px;
+border-radius:10px;
+background:#101722;
+color:white;
+border:2px solid #ff7a00;
+font-size:16px;
+cursor:pointer;
+}
+
+input{
+width:90px;
+padding:8px;
+font-size:16px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Risk Ladder</h1>
+
+<div id="ladder"></div>
+
+<div id="rollBox"></div>
+
+<div id="status"></div>
+
+<div id="panel">
+
+Bet $
+<input type="number" id="bet" value="10">
+
+<br>
+
+<button onclick="climb()">Climb</button>
+<button onclick="cashOut()">Cash Out</button>
+
+</div>
+
+<script>
+
+/* STATE */
+
+let step=-1;
+let active=false;
+
+let balance=1000;
+let totalBet=0;
+let totalPayout=0;
+
+const ladder=document.getElementById("ladder");
+
+/* BUILD EMPTY LADDER */
+
+function buildLadder(){
+
+ladder.innerHTML="";
+
+for(let i=0;i<10;i++){
+
+let div=document.createElement("div");
+div.className="step";
+div.id="step"+i;
+div.innerText="?";
+
+ladder.appendChild(div);
+
+}
+
+step=-1;
+active=true;
+
+}
+
+/* CLIMB */
+
+function climb(){
+
+if(!active){
+buildLadder();
+return;
+}
+
+let bet=parseFloat(document.getElementById("bet").value);
+
+if(step===-1 && bet>balance) return;
+
+if(step===-1){
+balance-=bet;
+totalBet+=bet;
+}
+
+step++;
+
+let roll=Math.random()*100;
+
+animateRoll(()=>{
+
+let threshold=85+step*3+Math.random()*8;
+
+if(roll>threshold){
+collapse();
+return;
+}
+
+revealRung();
+
+});
+
+}
+
+/* ROLL ANIMATION */
+
+function animateRoll(callback){
+
+let count=0;
+
+let interval=setInterval(()=>{
+
+document.getElementById("rollBox").innerText=
+"Roll " + (Math.random()*100).toFixed(1);
+
+count++;
+
+if(count>15){
+clearInterval(interval);
+callback();
+}
+
+},50);
+
+}
+
+/* REVEAL RUNG MULTIPLIER */
+
+function revealRung(){
+
+let div=document.getElementById("step"+step);
+
+if(!div) return;
+
+let base=1.1 + Math.random()*0.5;
+
+let value=Math.pow(base, step+1);
+
+div.innerText=value.toFixed(2)+"x";
+
+div.classList.add("active");
+
+}
+
+/* CASHOUT */
+
+function cashOut(){
+
+if(!active || step<0) return;
+
+let bet=parseFloat(document.getElementById("bet").value);
+
+let rung=document.getElementById("step"+step);
+
+if(!rung) return;
+
+let multi=parseFloat(rung.innerText);
+
+let payout=bet*multi;
+
+balance+=payout;
+
+document.getElementById("status").innerText=
+"Cashout $" + payout.toFixed(2);
+
+active=false;
+
+setTimeout(buildLadder,3000);
+
+}
+
+/* COLLAPSE */
+
+function collapse(){
+
+document.getElementById("status").innerText="Collapse";
+
+active=false;
+
+setTimeout(buildLadder,3000);
+
+}
+
+/* INIT */
+
+buildLadder();
+
+</script>
+
+</body>
+</html>
